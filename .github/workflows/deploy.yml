@@ -1,35 +1,35 @@
 name: Deploy Christmas Tree
-
 on:
   push:
     branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
   pages: write
   id-token: write
-
 concurrency:
   group: pages
   cancel-in-progress: true
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Download site
         run: |
+          set -e
           mkdir -p _site
-          curl -sSL --retry 3 "https://aka.doubaocdn.com/s/RAUrd1Vr98" -o _site/index.html
+          curl -sSL --retry 3 --retry-delay 2 --max-time 90 \
+            -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36" \
+            "https://aka.doubaocdn.com/s/uguAaq61EH" -o _site/index.html
+          echo "downloaded bytes:"; wc -c _site/index.html
+          echo "head:"; head -c 120 _site/index.html; echo
+          test $(wc -c < _site/index.html) -gt 1000000 || { echo "file too small, download failed"; exit 1; }
+          grep -q "data:image/jpeg;base64" _site/index.html || { echo "missing image payload"; exit 1; }
           echo '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=./">' > _site/404.html
-          ls -l _site
-          grep -q "data:image/jpeg;base64" _site/index.html
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
-
   deploy:
     needs: build
     runs-on: ubuntu-latest
