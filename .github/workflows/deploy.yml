@@ -15,23 +15,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download site
+        run: |
+          mkdir -p _site
+          curl -sSL --retry 3 "https://aka.doubaocdn.com/s/RAUrd1Vr98" -o _site/index.html
+          echo '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=./">' > _site/404.html
+          ls -l _site
+          grep -q "data:image/jpeg;base64" _site/index.html
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
   deploy:
+    needs: build
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Download site
-        run: |
-          mkdir -p _site
-          curl -sL "https://aka.doubaocdn.com/s/RAUrd1Vr98" -o _site/index.html
-          echo "<!doctype html><meta charset=utf-8><meta http-equiv=refresh content='0;url=./'>" > _site/404.html
-          ls -l _site
-          test -s _site/index.html
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
